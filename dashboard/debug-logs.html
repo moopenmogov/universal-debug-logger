@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔍 Universal Debug Logs Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            background: #1a1a1a;
+            color: #e0e0e0;
+            line-height: 1.4;
+            overflow-x: auto;
+        }
+        
+        .header {
+            background: #2d2d2d;
+            padding: 15px 20px;
+            border-bottom: 2px solid #007acc;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .header h1 {
+            color: #007acc;
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        .btn {
+            background: #007acc;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            font-family: inherit;
+        }
+        
+        .btn:hover {
+            background: #005a9e;
+        }
+        
+        .btn.secondary {
+            background: #666;
+        }
+        
+        .btn.secondary:hover {
+            background: #555;
+        }
+        
+        .filter-group {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+        
+        .filter-btn {
+            padding: 4px 8px;
+            font-size: 11px;
+            border-radius: 3px;
+            background: #444;
+            color: #ccc;
+            border: 1px solid #666;
+        }
+        
+        .filter-btn.active {
+            background: #007acc;
+            color: white;
+            border-color: #007acc;
+        }
+        
+        .status {
+            color: #28a745;
+            font-size: 12px;
+        }
+        
+        .logs-container {
+            padding: 20px;
+            max-height: calc(100vh - 120px);
+            overflow-y: auto;
+        }
+        
+        .log-entry {
+            margin-bottom: 8px;
+            padding: 8px 12px;
+            border-radius: 4px;
+            background: #2a2a2a;
+            border-left: 4px solid #666;
+            font-size: 13px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        
+        .log-entry.INFO {
+            border-left-color: #17a2b8;
+            background: #1a2b2e;
+        }
+        
+        .log-entry.WARN {
+            border-left-color: #ffc107;
+            background: #2e2a1a;
+        }
+        
+        .log-entry.ERROR {
+            border-left-color: #dc3545;
+            background: #2e1a1a;
+        }
+        
+        .log-entry.DEBUG {
+            border-left-color: #6f42c1;
+            background: #241a2e;
+        }
+        
+        .log-timestamp {
+            color: #888;
+            font-size: 11px;
+        }
+        
+        .log-component {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 10px;
+            font-weight: bold;
+            margin: 0 6px;
+        }
+        
+        .log-component.API {
+            background: #007acc;
+            color: white;
+        }
+        
+        .log-component.WORD {
+            background: #28a745;
+            color: white;
+        }
+        
+        .log-component.WEB {
+            background: #fd7e14;
+            color: white;
+        }
+        
+        .log-component.SSE {
+            background: #6f42c1;
+            color: white;
+        }
+        
+        .log-component.TEST {
+            background: #ffc107;
+            color: black;
+        }
+        
+        .log-component.FRONTEND {
+            background: #e83e8c;
+            color: white;
+        }
+        
+        .log-component.BACKEND {
+            background: #20c997;
+            color: white;
+        }
+        
+        .log-component.MOBILE {
+            background: #fd7e14;
+            color: white;
+        }
+        
+        .log-component.SYSTEM {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .log-level {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 10px;
+            font-weight: bold;
+            margin: 0 6px;
+        }
+        
+        .log-level.INFO {
+            background: #17a2b8;
+            color: white;
+        }
+        
+        .log-level.WARN {
+            background: #ffc107;
+            color: black;
+        }
+        
+        .log-level.ERROR {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .log-level.DEBUG {
+            background: #6f42c1;
+            color: white;
+        }
+        
+        .log-message {
+            color: #e0e0e0;
+            margin: 4px 0;
+        }
+        
+        .log-data {
+            color: #a0a0a0;
+            font-size: 12px;
+            margin-left: 20px;
+            background: #1a1a1a;
+            padding: 4px 8px;
+            border-radius: 3px;
+            margin-top: 4px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            color: #666;
+            padding: 40px;
+        }
+        
+        .auto-refresh {
+            color: #28a745;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .stats {
+            font-size: 11px;
+            color: #888;
+            margin-left: auto;
+        }
+        
+        .config-info {
+            background: #2d2d2d;
+            padding: 10px 20px;
+            border-top: 1px solid #444;
+            font-size: 11px;
+            color: #888;
+        }
+        
+        .config-url {
+            color: #007acc;
+            text-decoration: none;
+        }
+        
+        .config-url:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🔍 Universal Debug Logs Dashboard</h1>
+        <div class="controls">
+            <button class="btn" onclick="refreshLogs()">🔄 Refresh</button>
+            <button class="btn secondary" onclick="clearDisplay()">🗑️ Clear Display</button>
+            <button class="btn secondary" onclick="exportLogs()">📋 Copy All</button>
+            
+            <div class="filter-group">
+                <span style="color: #ccc; font-size: 11px;">Component:</span>
+                <button class="filter-btn active" data-component="ALL" onclick="filterByComponent('ALL')">ALL</button>
+                <button class="filter-btn" data-component="API" onclick="filterByComponent('API')">API</button>
+                <button class="filter-btn" data-component="FRONTEND" onclick="filterByComponent('FRONTEND')">FRONTEND</button>
+                <button class="filter-btn" data-component="BACKEND" onclick="filterByComponent('BACKEND')">BACKEND</button>
+                <button class="filter-btn" data-component="MOBILE" onclick="filterByComponent('MOBILE')">MOBILE</button>
+                <button class="filter-btn" data-component="SYSTEM" onclick="filterByComponent('SYSTEM')">SYSTEM</button>
+            </div>
+            
+            <div class="filter-group">
+                <span style="color: #ccc; font-size: 11px;">Level:</span>
+                <button class="filter-btn active" data-level="ALL" onclick="filterByLevel('ALL')">ALL</button>
+                <button class="filter-btn" data-level="INFO" onclick="filterByLevel('INFO')">INFO</button>
+                <button class="filter-btn" data-level="WARN" onclick="filterByLevel('WARN')">WARN</button>
+                <button class="filter-btn" data-level="ERROR" onclick="filterByLevel('ERROR')">ERROR</button>
+                <button class="filter-btn" data-level="DEBUG" onclick="filterByLevel('DEBUG')">DEBUG</button>
+            </div>
+            
+            <div class="status auto-refresh" id="status">Auto-refreshing...</div>
+            <div class="stats" id="stats">0 logs</div>
+        </div>
+    </div>
+    
+    <div class="logs-container" id="logsContainer">
+        <div class="empty-state">
+            <h3>🚀 Universal Debug Logging System Ready</h3>
+            <p>Waiting for logs from your application components...</p>
+            <p>Configure your API endpoint below and logs will appear automatically</p>
+            <br>
+            <p><strong>Quick Setup:</strong></p>
+            <p>1. Include <code>debug-logger.js</code> in your frontend</p>
+            <p>2. Add debug API endpoints to your Express server</p>
+            <p>3. Start logging with <code>debugLog('INFO', 'Message', data)</code></p>
+        </div>
+    </div>
+    
+    <div class="config-info">
+        <strong>Configuration:</strong> 
+        API Endpoint: <span id="apiEndpoint" class="config-url">http://localhost:3001/api/debug/logs</span>
+        | <a href="#" onclick="changeApiEndpoint()" class="config-url">Change API URL</a>
+        | Auto-refresh: 3 seconds
+        | <a href="https://github.com/your-repo/universal-debug-logger" class="config-url" target="_blank">Documentation</a>
+    </div>
+
+    <script>
+        let currentLogs = [];
+        let activeComponentFilter = 'ALL';
+        let activeLevelFilter = 'ALL';
+        let autoRefreshInterval;
+        let apiBaseUrl = 'http://localhost:3001/api/debug';
+
+        // Start auto-refresh on page load
+        window.addEventListener('load', () => {
+            console.log('🔍 Universal Debug Dashboard initialized');
+            refreshLogs();
+            startAutoRefresh();
+        });
+
+        function changeApiEndpoint() {
+            const newUrl = prompt('Enter the debug API base URL:', apiBaseUrl);
+            if (newUrl && newUrl !== apiBaseUrl) {
+                apiBaseUrl = newUrl.replace(/\/$/, ''); // Remove trailing slash
+                document.getElementById('apiEndpoint').textContent = `${apiBaseUrl}/logs`;
+                localStorage.setItem('debugApiUrl', apiBaseUrl);
+                refreshLogs();
+            }
+        }
+
+        // Load saved API URL from localStorage
+        const savedUrl = localStorage.getItem('debugApiUrl');
+        if (savedUrl) {
+            apiBaseUrl = savedUrl;
+            document.getElementById('apiEndpoint').textContent = `${apiBaseUrl}/logs`;
+        }
+
+        function startAutoRefresh() {
+            autoRefreshInterval = setInterval(refreshLogs, 3000);
+        }
+
+        function stopAutoRefresh() {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+                autoRefreshInterval = null;
+            }
+        }
+
+        async function refreshLogs() {
+            try {
+                const response = await fetch(`${apiBaseUrl}/logs?limit=200`);
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                
+                const data = await response.json();
+                currentLogs = data.logs || [];
+                
+                updateStats(data.total || currentLogs.length);
+                renderLogs();
+                
+                document.getElementById('status').textContent = `Last updated: ${new Date().toLocaleTimeString()}`;
+                document.getElementById('status').className = 'status auto-refresh';
+                
+            } catch (error) {
+                console.error('Failed to fetch logs:', error);
+                document.getElementById('status').textContent = `❌ Error: ${error.message}`;
+                document.getElementById('status').className = 'status';
+                
+                // Show connection help in logs area if no logs and error
+                if (currentLogs.length === 0) {
+                    document.getElementById('logsContainer').innerHTML = `
+                        <div class="empty-state">
+                            <h3>❌ Connection Error</h3>
+                            <p><strong>Failed to connect to:</strong> ${apiBaseUrl}/logs</p>
+                            <p><strong>Error:</strong> ${error.message}</p>
+                            <br>
+                            <p><strong>Troubleshooting:</strong></p>
+                            <p>1. Ensure your server is running</p>
+                            <p>2. Check if debug API endpoints are configured</p>
+                            <p>3. Verify CORS is enabled for cross-origin requests</p>
+                            <p>4. <a href="#" onclick="changeApiEndpoint()" class="config-url">Update API URL</a> if different</p>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        function renderLogs() {
+            const container = document.getElementById('logsContainer');
+            
+            if (currentLogs.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <h3>📭 No Logs Found</h3>
+                        <p>No logs match the current filters or none have been generated yet.</p>
+                        <p>Make sure your application is configured to send logs to: <strong>${apiBaseUrl}/log</strong></p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Filter logs
+            let filteredLogs = currentLogs;
+            
+            if (activeComponentFilter !== 'ALL') {
+                filteredLogs = filteredLogs.filter(log => 
+                    log.component === activeComponentFilter
+                );
+            }
+            
+            if (activeLevelFilter !== 'ALL') {
+                filteredLogs = filteredLogs.filter(log => 
+                    log.level === activeLevelFilter
+                );
+            }
+
+            // Sort by timestamp (newest first)
+            filteredLogs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+            // Render logs
+            const logsHtml = filteredLogs.map(log => {
+                const timestamp = new Date(log.timestamp).toLocaleString();
+                const dataStr = log.data ? JSON.stringify(log.data, null, 2) : '';
+                
+                return `
+                    <div class="log-entry ${log.level}" data-component="${log.component}" data-level="${log.level}">
+                        <div>
+                            <span class="log-timestamp">${timestamp}</span>
+                            <span class="log-component ${log.component}">${log.component}</span>
+                            <span class="log-level ${log.level}">${log.level}</span>
+                        </div>
+                        <div class="log-message">${escapeHtml(log.message)}</div>
+                        ${dataStr ? `<div class="log-data">${escapeHtml(dataStr)}</div>` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            container.innerHTML = logsHtml;
+        }
+
+        function filterByComponent(component) {
+            activeComponentFilter = component;
+            updateFilterButtons('component', component);
+            renderLogs();
+        }
+
+        function filterByLevel(level) {
+            activeLevelFilter = level;
+            updateFilterButtons('level', level);
+            renderLogs();
+        }
+
+        function updateFilterButtons(type, active) {
+            const selector = type === 'component' ? '[data-component]' : '[data-level]';
+            const buttons = document.querySelectorAll(selector);
+            
+            buttons.forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset[type] === active || btn.textContent === active) {
+                    btn.classList.add('active');
+                }
+            });
+        }
+
+        function updateStats(total) {
+            const filtered = currentLogs.filter(log => {
+                const componentMatch = activeComponentFilter === 'ALL' || log.component === activeComponentFilter;
+                const levelMatch = activeLevelFilter === 'ALL' || log.level === activeLevelFilter;
+                return componentMatch && levelMatch;
+            }).length;
+            
+            document.getElementById('stats').textContent = 
+                activeComponentFilter === 'ALL' && activeLevelFilter === 'ALL' 
+                    ? `${total} total logs`
+                    : `${filtered} of ${total} logs`;
+        }
+
+        function clearDisplay() {
+            currentLogs = [];
+            renderLogs();
+            updateStats(0);
+        }
+
+        function exportLogs() {
+            const filteredLogs = currentLogs.filter(log => {
+                const componentMatch = activeComponentFilter === 'ALL' || log.component === activeComponentFilter;
+                const levelMatch = activeLevelFilter === 'ALL' || log.level === activeLevelFilter;
+                return componentMatch && levelMatch;
+            });
+
+            if (filteredLogs.length === 0) {
+                alert('No logs to export with current filters.');
+                return;
+            }
+
+            // Format logs for LLM consumption
+            const exportText = [
+                '=== UNIVERSAL DEBUG LOGS EXPORT ===',
+                `Generated: ${new Date().toISOString()}`,
+                `Total Logs: ${filteredLogs.length}`,
+                `Component Filter: ${activeComponentFilter}`,
+                `Level Filter: ${activeLevelFilter}`,
+                `API Endpoint: ${apiBaseUrl}`,
+                '',
+                '=== LOG ENTRIES ===',
+                ...filteredLogs.map(log => {
+                    const lines = [
+                        `[${log.timestamp}] [${log.component}] [${log.level}] ${log.message}`
+                    ];
+                    if (log.data) {
+                        lines.push(`Data: ${JSON.stringify(log.data, null, 2)}`);
+                    }
+                    return lines.join('\n');
+                }),
+                '',
+                '=== END LOGS ==='
+            ].join('\n');
+
+            // Copy to clipboard
+            navigator.clipboard.writeText(exportText).then(() => {
+                alert(`✅ Copied ${filteredLogs.length} logs to clipboard!\n\nReady for AI analysis or sharing.`);
+            }).catch(err => {
+                // Fallback for older browsers
+                const textarea = document.createElement('textarea');
+                textarea.value = exportText;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                
+                alert(`✅ Copied ${filteredLogs.length} logs to clipboard!\n\nReady for AI analysis or sharing.`);
+            });
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Pause auto-refresh briefly when user is interacting
+        document.addEventListener('click', () => {
+            document.getElementById('status').className = 'status auto-refresh';
+        });
+    </script>
+</body>
+</html>

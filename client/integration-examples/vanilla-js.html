@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal Debug Logger - Vanilla JS Example</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        button {
+            background: #007acc;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #005a9e;
+        }
+        .status {
+            background: #e8f4fd;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+            border-left: 4px solid #007acc;
+        }
+        .code {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            margin: 10px 0;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Universal Debug Logger - Vanilla JS Example</h1>
+        
+        <div class="status">
+            <strong>📡 Debug Dashboard:</strong> Open <a href="../dashboard/debug-logs.html" target="_blank">debug-logs.html</a> to see logs in real-time
+        </div>
+
+        <h2>🎯 Quick Test Buttons</h2>
+        <button onclick="testInfoLog()">📝 Test INFO Log</button>
+        <button onclick="testWarningLog()">⚠️ Test WARNING Log</button>
+        <button onclick="testErrorLog()">❌ Test ERROR Log</button>
+        <button onclick="testStructuredData()">📊 Test with Structured Data</button>
+        <button onclick="testPerformanceTimer()">⏱️ Test Performance Timer</button>
+        <button onclick="testException()">💥 Test Exception Logging</button>
+
+        <h2>🏷️ Component-Specific Logging</h2>
+        <button onclick="testApiLog()">🔧 API Component</button>
+        <button onclick="testFrontendLog()">🎨 Frontend Component</button>
+        <button onclick="testBackendLog()">⚙️ Backend Component</button>
+
+        <h2>📋 Code Examples</h2>
+        
+        <h3>Basic Usage:</h3>
+        <div class="code">
+// Simple log messages
+debugLog('INFO', 'User clicked login button');
+debugLog('WARN', 'Password field is empty');
+debugLog('ERROR', 'Login failed');
+
+// With structured data
+debugLog('INFO', 'User logged in successfully', {
+    userId: 12345,
+    username: 'john.doe',
+    loginTime: new Date().toISOString()
+});
+        </div>
+
+        <h3>Component-Specific Logging:</h3>
+        <div class="code">
+// Override component name for specific logs
+debugLog('INFO', 'API request started', { endpoint: '/users' }, 'API');
+debugLog('ERROR', 'Database connection failed', { error: 'Timeout' }, 'BACKEND');
+debugLog('DEBUG', 'React component rendered', { props: {...} }, 'FRONTEND');
+        </div>
+
+        <h3>Performance Timing:</h3>
+        <div class="code">
+// Start timing an operation
+const timer = debugTimer('Data Processing', 'BACKEND');
+
+// ... do your work ...
+
+// End timing (automatically logs duration)
+timer({ recordsProcessed: 1000 });
+        </div>
+
+        <h3>Exception Handling:</h3>
+        <div class="code">
+try {
+    // Some risky operation
+    throw new Error('Something went wrong');
+} catch (error) {
+    debugLogException(error, 'Failed to process user data', {
+        userId: 123,
+        operation: 'profile_update'
+    });
+}
+        </div>
+
+        <h3>Configuration:</h3>
+        <div class="code">
+// Configure the debug logger
+configureDebugLogger({
+    apiBaseUrl: 'http://your-server.com/api/debug',
+    component: 'MY_APP',
+    enableConsoleLogging: true,
+    enableRemoteLogging: true,
+    timeout: 5000
+});
+        </div>
+
+        <div class="status">
+            <strong>💡 Pro Tip:</strong> All logs are also displayed in your browser's console as a fallback!
+        </div>
+    </div>
+
+    <!-- Include the Universal Debug Logger -->
+    <script src="../debug-logger.js"></script>
+    
+    <script>
+        // Configure the debug logger for this example
+        configureDebugLogger({
+            component: 'EXAMPLE_APP',
+            apiBaseUrl: 'http://localhost:3001/api/debug'
+        });
+
+        // Log that the example app loaded
+        debugLog('INFO', 'Vanilla JS example application loaded', {
+            timestamp: new Date().toISOString(),
+            userAgent: navigator.userAgent
+        });
+
+        // Test functions
+        function testInfoLog() {
+            debugLog('INFO', 'This is an info message', {
+                buttonClicked: 'Test INFO Log',
+                timestamp: new Date().toISOString()
+            });
+        }
+
+        function testWarningLog() {
+            debugLog('WARN', 'This is a warning message', {
+                reason: 'Simulated warning for testing',
+                level: 'moderate'
+            });
+        }
+
+        function testErrorLog() {
+            debugLog('ERROR', 'This is an error message', {
+                errorCode: 'TEST_ERROR_001',
+                details: 'Simulated error for testing purposes'
+            });
+        }
+
+        function testStructuredData() {
+            debugLog('INFO', 'Log with complex structured data', {
+                user: {
+                    id: 12345,
+                    name: 'John Doe',
+                    email: 'john@example.com'
+                },
+                action: 'profile_update',
+                metadata: {
+                    source: 'web_app',
+                    version: '1.2.3',
+                    features: ['debug_logging', 'real_time_sync']
+                },
+                timestamp: new Date().toISOString()
+            });
+        }
+
+        function testPerformanceTimer() {
+            const timer = debugTimer('Simulated API Call');
+            
+            // Simulate some work
+            setTimeout(() => {
+                timer({
+                    responseTime: '245ms',
+                    endpoint: '/api/users',
+                    statusCode: 200
+                });
+            }, 500);
+        }
+
+        function testException() {
+            try {
+                // Simulate an error
+                throw new Error('Simulated exception for testing');
+            } catch (error) {
+                debugLogException(error, 'Test exception handler', {
+                    context: 'User clicked test exception button',
+                    additionalInfo: 'This is intentional for testing'
+                });
+            }
+        }
+
+        function testApiLog() {
+            debugLog('INFO', 'API endpoint called', {
+                method: 'POST',
+                endpoint: '/api/users',
+                requestId: 'req_' + Date.now()
+            }, 'API');
+        }
+
+        function testFrontendLog() {
+            debugLog('DEBUG', 'Component state updated', {
+                component: 'UserProfile',
+                state: { isLoading: false, hasData: true },
+                renderTime: '12ms'
+            }, 'FRONTEND');
+        }
+
+        function testBackendLog() {
+            debugLog('INFO', 'Database query executed', {
+                query: 'SELECT * FROM users WHERE active = true',
+                duration: '45ms',
+                rowCount: 156
+            }, 'BACKEND');
+        }
+
+        // Log environment info on load
+        debugLogEnvironment();
+    </script>
+</body>
+</html>

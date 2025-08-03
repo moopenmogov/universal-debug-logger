@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Word Add-in with Universal Debug Logger</title>
+    
+    <!-- Office.js API -->
+    <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f3f2f1;
+            color: #323130;
+        }
+        
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 6px;
+            box-shadow: 0 1.6px 3.6px 0 rgba(0,0,0,0.132), 0 0.3px 0.9px 0 rgba(0,0,0,0.108);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #edebe9;
+        }
+        
+        .btn {
+            background-color: #0078d4;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 8px 4px;
+            width: calc(100% - 8px);
+            transition: background-color 0.15s ease;
+        }
+        
+        .btn:hover {
+            background-color: #106ebe;
+        }
+        
+        .btn:disabled {
+            background-color: #a19f9d;
+            cursor: not-allowed;
+        }
+        
+        .status {
+            padding: 12px;
+            border-radius: 4px;
+            margin: 10px 0;
+            font-size: 13px;
+        }
+        
+        .status.info {
+            background-color: #deecf9;
+            border-left: 4px solid #0078d4;
+            color: #323130;
+        }
+        
+        .status.success {
+            background-color: #dff6dd;
+            border-left: 4px solid #107c10;
+            color: #323130;
+        }
+        
+        .status.error {
+            background-color: #fde7e9;
+            border-left: 4px solid #d13438;
+            color: #323130;
+        }
+        
+        .debug-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 15px 0;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 12px;
+            border: 1px solid #dee2e6;
+        }
+        
+        .section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #edebe9;
+            border-radius: 4px;
+        }
+        
+        .section h3 {
+            margin: 0 0 10px 0;
+            color: #0078d4;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Word Add-in Debug Logger</h1>
+            <p>Comprehensive logging for Office.js applications</p>
+        </div>
+
+        <div class="section">
+            <h3>📄 Document Operations</h3>
+            <button class="btn" onclick="getDocumentInfo()">📊 Get Document Info</button>
+            <button class="btn" onclick="insertText()">✏️ Insert Sample Text</button>
+            <button class="btn" onclick="simulateDocumentSave()">💾 Simulate Save Operation</button>
+            <div id="documentStatus" class="status info" style="display: none;"></div>
+        </div>
+
+        <div class="section">
+            <h3>🚫 Error Simulation</h3>
+            <button class="btn" onclick="simulateApiError()">❌ Simulate API Error</button>
+            <button class="btn" onclick="simulateOfficeError()">⚠️ Simulate Office.js Error</button>
+            <button class="btn" onclick="simulateNetworkTimeout()">🌐 Simulate Network Timeout</button>
+        </div>
+
+        <div class="section">
+            <h3>⚡ Performance Testing</h3>
+            <button class="btn" onclick="testPerformance()">⏱️ Test Document Processing</button>
+            <button class="btn" onclick="testBulkOperations()">📈 Test Bulk Operations</button>
+        </div>
+
+        <div class="debug-info">
+            <strong>🔧 Debug Dashboard:</strong><br>
+            Open the <a href="../../dashboard/debug-logs.html" target="_blank">Universal Debug Dashboard</a> to see all logs in real-time.
+            <br><br>
+            <strong>📡 API Endpoint:</strong> http://localhost:3001/api/debug/log<br>
+            <strong>🏷️ Component:</strong> WORD_ADDIN
+        </div>
+
+        <div class="section">
+            <h3>📝 Example Log Entries</h3>
+            <div style="font-family: monospace; font-size: 12px; background: #f8f9fa; padding: 10px; border-radius: 4px;">
+[INFO] [WORD_ADDIN] Office.js add-in initialized<br>
+[INFO] [WORD_ADDIN] Document info retrieved successfully<br>
+[ERROR] [WORD_ADDIN] Failed to insert text into document<br>
+[DEBUG] [WORD_ADDIN] Performance test completed
+            </div>
+        </div>
+    </div>
+
+    <!-- Universal Debug Logger -->
+    <script src="../debug-logger.js"></script>
+
+    <script>
+        let isOfficeReady = false;
+
+        // Configure debug logger for Word add-in
+        configureDebugLogger({
+            component: 'WORD_ADDIN',
+            apiBaseUrl: 'http://localhost:3001/api/debug',
+            enableConsoleLogging: true,
+            enableRemoteLogging: true
+        });
+
+        // Office.js initialization
+        Office.onReady((info) => {
+            if (info.host === Office.HostType.Word) {
+                isOfficeReady = true;
+                debugLog('INFO', 'Office.js Word add-in initialized successfully', {
+                    host: info.host,
+                    platform: info.platform,
+                    officeVersion: Office.context?.diagnostics?.version,
+                    timestamp: new Date().toISOString()
+                });
+                
+                // Log environment details
+                debugLogEnvironment('WORD_ADDIN');
+                
+                updateStatus('documentStatus', 'Word add-in ready! All logging is active.', 'success');
+            } else {
+                debugLog('WARN', 'Add-in loaded in unsupported Office application', {
+                    host: info.host,
+                    expectedHost: 'Word'
+                });
+                updateStatus('documentStatus', 'This add-in is designed for Microsoft Word.', 'error');
+            }
+        });
+
+        function updateStatus(elementId, message, type) {
+            const statusEl = document.getElementById(elementId);
+            statusEl.textContent = message;
+            statusEl.className = `status ${type}`;
+            statusEl.style.display = 'block';
+            
+            if (type === 'success') {
+                setTimeout(() => {
+                    statusEl.style.display = 'none';
+                }, 3000);
+            }
+        }
+
+        async function getDocumentInfo() {
+            if (!isOfficeReady) {
+                updateStatus('documentStatus', 'Office.js not ready yet', 'error');
+                return;
+            }
+
+            debugLog('INFO', 'Getting document information started');
+            updateStatus('documentStatus', 'Retrieving document information...', 'info');
+
+            try {
+                await Word.run(async (context) => {
+                    const document = context.document;
+                    const properties = document.properties;
+                    const body = document.body;
+                    
+                    // Load properties
+                    properties.load('title,author,creationDate,lastModified');
+                    body.load('text');
+                    
+                    await context.sync();
+                    
+                    const docInfo = {
+                        title: properties.title || 'Untitled',
+                        author: properties.author || 'Unknown',
+                        creationDate: properties.creationDate,
+                        lastModified: properties.lastModified,
+                        textLength: body.text.length,
+                        wordCount: body.text.split(/\s+/).filter(word => word.length > 0).length
+                    };
+                    
+                    debugLog('INFO', 'Document information retrieved successfully', docInfo);
+                    updateStatus('documentStatus', `Document: "${docInfo.title}" (${docInfo.wordCount} words)`, 'success');
+                });
+            } catch (error) {
+                debugLogException(error, 'Failed to retrieve document information', {
+                    operation: 'getDocumentInfo',
+                    context: 'Word.run context'
+                });
+                updateStatus('documentStatus', 'Failed to get document info: ' + error.message, 'error');
+            }
+        }
+
+        async function insertText() {
+            if (!isOfficeReady) {
+                updateStatus('documentStatus', 'Office.js not ready yet', 'error');
+                return;
+            }
+
+            const timer = debugTimer('Insert text operation', 'WORD_ADDIN');
+            updateStatus('documentStatus', 'Inserting sample text...', 'info');
+
+            try {
+                await Word.run(async (context) => {
+                    const selection = context.document.getSelection();
+                    const timestamp = new Date().toLocaleString();
+                    const sampleText = `\n[Debug Logger Test - ${timestamp}]\nThis text was inserted by the Universal Debug Logger example add-in.\n`;
+                    
+                    selection.insertText(sampleText, Word.InsertLocation.end);
+                    await context.sync();
+                    
+                    const duration = timer({
+                        textLength: sampleText.length,
+                        insertLocation: 'end'
+                    });
+                    
+                    debugLog('INFO', 'Text inserted successfully into document', {
+                        textLength: sampleText.length,
+                        duration: `${duration.toFixed(2)}ms`
+                    });
+                    
+                    updateStatus('documentStatus', 'Sample text inserted successfully!', 'success');
+                });
+            } catch (error) {
+                timer({ failed: true });
+                debugLogException(error, 'Failed to insert text into document', {
+                    operation: 'insertText',
+                    context: 'Word.run context'
+                });
+                updateStatus('documentStatus', 'Failed to insert text: ' + error.message, 'error');
+            }
+        }
+
+        async function simulateDocumentSave() {
+            debugLog('INFO', 'Simulating document save operation');
+            updateStatus('documentStatus', 'Simulating save operation...', 'info');
+
+            try {
+                // Simulate network delay
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                // Simulate random success/failure
+                if (Math.random() > 0.3) {
+                    debugLog('INFO', 'Document save simulation completed successfully', {
+                        operation: 'save',
+                        simulatedDelay: '1000ms',
+                        fileSize: '2.3MB'
+                    });
+                    updateStatus('documentStatus', 'Document saved successfully!', 'success');
+                } else {
+                    throw new Error('Network connection timeout');
+                }
+            } catch (error) {
+                debugLog('ERROR', 'Document save operation failed', {
+                    error: error.message,
+                    operation: 'save',
+                    retryable: true
+                });
+                updateStatus('documentStatus', 'Save failed: ' + error.message, 'error');
+            }
+        }
+
+        function simulateApiError() {
+            debugLog('ERROR', 'Simulated API error occurred', {
+                apiEndpoint: '/api/documents/save',
+                httpStatus: 500,
+                errorCode: 'INTERNAL_SERVER_ERROR',
+                errorMessage: 'Database connection failed',
+                stack: 'Error: Database connection failed\n    at saveDocument()\n    at processRequest()',
+                requestId: 'req_' + Date.now(),
+                timestamp: new Date().toISOString()
+            });
+            updateStatus('documentStatus', 'API error logged (check debug dashboard)', 'error');
+        }
+
+        function simulateOfficeError() {
+            try {
+                // This will likely fail since we're not in Word.run context
+                const fakeContext = null;
+                fakeContext.document.body.insertText('This will fail');
+            } catch (error) {
+                debugLogException(error, 'Office.js API error simulation', {
+                    operation: 'insertText',
+                    context: 'outside Word.run',
+                    expectedError: true
+                });
+                updateStatus('documentStatus', 'Office.js error logged (check debug dashboard)', 'error');
+            }
+        }
+
+        function simulateNetworkTimeout() {
+            debugLog('ERROR', 'Network timeout simulation', {
+                operation: 'fetch',
+                url: 'https://api.example.com/slow-endpoint',
+                timeout: 5000,
+                actualTime: 5100,
+                errorType: 'TIMEOUT',
+                retryAttempt: 1,
+                maxRetries: 3
+            });
+            updateStatus('documentStatus', 'Network timeout logged (check debug dashboard)', 'error');
+        }
+
+        async function testPerformance() {
+            const overallTimer = debugTimer('Complete performance test', 'WORD_ADDIN');
+            updateStatus('documentStatus', 'Running performance test...', 'info');
+
+            try {
+                // Simulate multiple operations with timing
+                const operations = ['loadDocument', 'parseContent', 'processData', 'renderResults'];
+                
+                for (const operation of operations) {
+                    const opTimer = debugTimer(`Performance test: ${operation}`, 'WORD_ADDIN');
+                    
+                    // Simulate work with random delay
+                    const delay = Math.random() * 500 + 100;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    
+                    opTimer({
+                        operation,
+                        simulatedData: Math.floor(Math.random() * 1000) + ' records'
+                    });
+                }
+                
+                const totalDuration = overallTimer({
+                    operationsCompleted: operations.length,
+                    success: true
+                });
+                
+                updateStatus('documentStatus', `Performance test completed in ${totalDuration.toFixed(0)}ms`, 'success');
+                
+            } catch (error) {
+                overallTimer({ failed: true });
+                debugLogException(error, 'Performance test failed', {
+                    testType: 'comprehensive'
+                });
+                updateStatus('documentStatus', 'Performance test failed', 'error');
+            }
+        }
+
+        async function testBulkOperations() {
+            debugLog('INFO', 'Starting bulk operations test');
+            updateStatus('documentStatus', 'Running bulk operations test...', 'info');
+
+            const totalOperations = 10;
+            let successCount = 0;
+            let errorCount = 0;
+
+            for (let i = 1; i <= totalOperations; i++) {
+                try {
+                    const timer = debugTimer(`Bulk operation ${i}`, 'WORD_ADDIN');
+                    
+                    // Simulate operation with random success/failure
+                    await new Promise(resolve => setTimeout(resolve, Math.random() * 200));
+                    
+                    if (Math.random() > 0.2) {
+                        timer({
+                            operationNumber: i,
+                            result: 'success',
+                            dataProcessed: Math.floor(Math.random() * 100) + ' items'
+                        });
+                        successCount++;
+                    } else {
+                        throw new Error(`Simulated failure in operation ${i}`);
+                    }
+                } catch (error) {
+                    debugLog('WARN', `Bulk operation ${i} failed`, {
+                        operationNumber: i,
+                        error: error.message,
+                        willRetry: false
+                    });
+                    errorCount++;
+                }
+            }
+
+            debugLog('INFO', 'Bulk operations test completed', {
+                totalOperations,
+                successCount,
+                errorCount,
+                successRate: `${((successCount / totalOperations) * 100).toFixed(1)}%`
+            });
+
+            updateStatus('documentStatus', 
+                `Bulk test complete: ${successCount}/${totalOperations} succeeded`, 
+                errorCount > 0 ? 'error' : 'success'
+            );
+        }
+
+        // Log initial page load
+        debugLog('INFO', 'Word add-in example page loaded', {
+            url: window.location.href,
+            timestamp: new Date().toISOString()
+        });
+    </script>
+</body>
+</html>
